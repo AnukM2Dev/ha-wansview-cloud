@@ -1,13 +1,13 @@
 {
   "domain": "wansview_cloud",
   "name": "Wansview Cloud",
-  "codeowners": ["@TidyServices"],
+  "codeowners": ["@AnukM2Dev"],
   "config_flow": true,
   "dependencies": ["stream"],
-  "documentation": "https://github.com/TidyServices/ha-wansview-cloud",
+  "documentation": "https://github.com/AnukM2Dev/ha-wansview-cloud",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/TidyServices/ha-wansview-cloud/issues",
+  "issue_tracker": "https://github.com/AnukM2Dev/ha-wansview-cloud/issues",
   "requirements": ["PyNaCl>=1.5.0"],
   "version": "0.1.0"
 }
