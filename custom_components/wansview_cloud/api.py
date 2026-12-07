@@ -124,9 +124,19 @@ class WansviewCamera:
             return None
 
     @property
+    def is_battery_model(self) -> bool:
+        return str(self.capability.get("battery", "0")) == "1"
+
+    @property
+    def power_info(self) -> dict[str, Any]:
+        """Battery/charging fields the cloud reports, whatever they are called."""
+        words = ("batt", "charg", "power", "solar", "volt")
+        return {k: v for k, v in self.base.items() if any(w in k.lower() for w in words) and not isinstance(v, (dict, list))}
+
+    @property
     def battery(self) -> int | None:
         for src in (self.base, _as_dict(self.info.get("powerConfig")), _as_dict(self.info.get("batteryConfig"))):
-            for key in ("battery", "batteryLevel", "batteryPercent", "power"):
+            for key in ("battery", "batteryLevel", "batteryPercent", "batteryCapacity", "batPercent", "power", "electricity"):
                 try:
                     if src.get(key) not in (None, ""):
                         return int(src[key])
@@ -166,7 +176,8 @@ class WansviewCamera:
         return str(self.rtsp_config.get("verify", "0")) in ("1", "true", "True")
 
     def rtsp_url(self, include_credentials: bool = True) -> str | None:
-        if not (self.rtsp_enabled and self.local_ip):
+        # Battery models carry a default rtspConfig but have no RTSP server.
+        if self.rtsp_supported is False or not (self.rtsp_enabled and self.local_ip):
             return None
         auth = ""
         if self.rtsp_requires_login and include_credentials:
@@ -175,6 +186,27 @@ class WansviewCamera:
             if user and pwd is not None:
                 auth = f"{quote(user, safe='')}:{quote(pwd, safe='')}@"
         return f"rtsp://{auth}{self.local_ip}:{self.rtsp_port}/live/ch0"
+
+    # ----- floodlight / siren -----
+    def _toggle(self, section: str) -> bool | None:
+        val = _as_dict(self.info.get(section)).get("toggle")
+        return None if val is None else str(val).lower() in ("on", "1", "true")
+
+    @property
+    def has_floodlight(self) -> bool:
+        return str(self.capability.get("floodlight", "0")) == "1"
+
+    @property
+    def floodlight_on(self) -> bool | None:
+        return self._toggle("floodlightConfig")
+
+    @property
+    def has_siren(self) -> bool:
+        return str(self.capability.get("siren", "0")) == "1"
+
+    @property
+    def siren_on(self) -> bool | None:
+        return self._toggle("sirenConfig")
 
     @property
     def snapshot_url(self) -> str | None:
@@ -375,6 +407,24 @@ class WansviewClient:
         )
         if res.get("code") != 0:
             raise WansviewError(f"Camera refused RTSP change ({res.get('code')}: {res.get('message')})")
+
+    async def _control(self, cam: WansviewCamera, path: str, data: dict[str, Any], section: str) -> None:
+        res = await self._post(f"{self._gateway(cam)}/v1/{path}", data, device_id=cam.device_id)
+        if res.get("code") != 0:
+            raise WansviewError(f"Camera refused {path} ({res.get('code')}: {res.get('message')})")
+        cfg = cam.info.setdefault(section, {})
+        if isinstance(cfg, dict):
+            cfg.update({k: str(v) for k, v in data.items()})
+
+    async def async_set_floodlight(self, cam: WansviewCamera, on: bool) -> None:
+        try:
+            brightness = int(_as_dict(cam.info.get("floodlightConfig")).get("brightness") or 1)
+        except (TypeError, ValueError):
+            brightness = 1
+        await self._control(cam, "floodlight-control", {"toggle": "on" if on else "off", "brightness": brightness}, "floodlightConfig")
+
+    async def async_set_siren(self, cam: WansviewCamera, on: bool) -> None:
+        await self._control(cam, "siren-control", {"toggle": "on" if on else "off"}, "sirenConfig")
 
     async def async_fetch_image(self, url: str) -> bytes | None:
         try:

@@ -22,7 +22,15 @@ def _cams(rtsp_on: bool = False):
         "BAT1": WansviewCamera(
             "BAT1",
             {"aliasName": "Barn"},
-            {"base": {"prodName": "R2", "onlineStatus": 1, "battery": 88}, "capability": {"localRtsp": "0"}},
+            {
+                "base": {"prodName": "A1", "onlineStatus": 1, "battery": 88},
+                "capability": {"localRtsp": "0", "battery": "1", "floodlight": "1", "siren": "1"},
+                # Battery models report a default rtspConfig with no server behind it.
+                "rtspConfig": {"enable": "1", "port": "554", "verify": "1"},
+                "networkConfig": {"localIp": "10.77.0.199"},
+                "floodlightConfig": {"toggle": "off", "brightness": "2"},
+                "sirenConfig": {"toggle": "off"},
+            },
         ),
     }
 
@@ -40,7 +48,9 @@ async def test_setup_and_rtsp_switch(hass):
 
     with patch("custom_components.wansview_cloud.WansviewClient.async_cameras", side_effect=cams), patch(
         "custom_components.wansview_cloud.WansviewClient.async_set_rtsp", side_effect=set_rtsp
-    ), patch("custom_components.wansview_cloud.switch.asyncio.sleep", new=AsyncMock()):
+    ), patch("custom_components.wansview_cloud.switch.asyncio.sleep", new=AsyncMock()), patch(
+        "custom_components.wansview_cloud.WansviewClient.async_set_floodlight", new=AsyncMock()
+    ) as flood:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
@@ -62,4 +72,11 @@ async def test_setup_and_rtsp_switch(hass):
         assert hass.states.get("switch.driveway_local_rtsp_stream").state == "on"
         cam = hass.states.get("camera.driveway")
         assert cam.attributes["rtsp_url"] == "rtsp://10.77.0.43:554/live/ch0"
+        barn = hass.states.get("camera.barn")
+        assert barn.attributes["rtsp_url"] is None and barn.attributes["battery_model"] is True
+        assert hass.states.get("light.barn_floodlight").state == "off"
+        assert hass.states.get("switch.barn_siren").state == "off"
+        assert hass.states.get("light.driveway_floodlight") is None
+        await hass.services.async_call("light", "turn_on", {"entity_id": "light.barn_floodlight"}, blocking=True)
+        assert flood.await_args.args[1] is True
         assert await hass.config_entries.async_unload(entry.entry_id)

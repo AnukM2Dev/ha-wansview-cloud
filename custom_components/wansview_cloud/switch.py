@@ -20,9 +20,11 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     # Offer the switch unless the camera explicitly says it has no RTSP server.
-    async_add_entities(
+    entities: list[SwitchEntity] = [
         RtspSwitch(coordinator, did) for did, cam in coordinator.data.items() if cam.rtsp_supported is not False
-    )
+    ]
+    entities += [SirenSwitch(coordinator, did) for did, cam in coordinator.data.items() if cam.has_siren]
+    async_add_entities(entities)
 
 
 class RtspSwitch(WansviewEntity, SwitchEntity):
@@ -44,6 +46,31 @@ class RtspSwitch(WansviewEntity, SwitchEntity):
             raise HomeAssistantError(str(err)) from err
         await asyncio.sleep(3)
         await self.coordinator.async_request_refresh()
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._set(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._set(False)
+
+
+class SirenSwitch(WansviewEntity, SwitchEntity):
+    _attr_translation_key = "siren"
+    _attr_icon = "mdi:alarm-light"
+
+    def __init__(self, coordinator, device_id: str) -> None:
+        super().__init__(coordinator, device_id, "siren")
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self.cam.siren_on)
+
+    async def _set(self, on: bool) -> None:
+        try:
+            await self.coordinator.client.async_set_siren(self.cam, on)
+        except WansviewError as err:
+            raise HomeAssistantError(str(err)) from err
+        self.async_write_ha_state()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._set(True)

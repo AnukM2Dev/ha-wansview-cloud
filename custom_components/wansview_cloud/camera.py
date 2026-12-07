@@ -51,6 +51,8 @@ class WansviewCameraEntity(WansviewEntity, Camera):
         return {
             "model": cam.model,
             "local_ip": cam.local_ip,
+            "battery_model": cam.is_battery_model,
+            "power_info": cam.power_info,
             "rtsp_supported": cam.rtsp_supported,
             "rtsp_enabled": cam.rtsp_enabled,
             "rtsp_port": cam.rtsp_port,

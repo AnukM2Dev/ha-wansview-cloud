@@ -4,11 +4,17 @@
       "user": {
         "title": "Sign in to Wansview",
         "description": "Use the email and password of your Wansview app account.",
-        "data": {"username": "Email", "password": "Password", "app": "App you set the cameras up with"}
+        "data": {
+          "username": "Email",
+          "password": "Password",
+          "app": "App you set the cameras up with"
+        }
       },
       "reauth_confirm": {
         "title": "Sign in to Wansview again",
-        "data": {"password": "Password"}
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -22,7 +28,26 @@
     }
   },
   "entity": {
-    "switch": {"local_rtsp": {"name": "Local RTSP stream"}},
-    "sensor": {"wifi_signal": {"name": "Wi-Fi signal"}, "local_ip": {"name": "Local IP"}}
+    "switch": {
+      "local_rtsp": {
+        "name": "Local RTSP stream"
+      },
+      "siren": {
+        "name": "Siren"
+      }
+    },
+    "sensor": {
+      "wifi_signal": {
+        "name": "Wi-Fi signal"
+      },
+      "local_ip": {
+        "name": "Local IP"
+      }
+    },
+    "light": {
+      "floodlight": {
+        "name": "Floodlight"
+      }
+    }
   }
 }

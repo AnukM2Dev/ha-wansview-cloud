@@ -15,7 +15,7 @@ from .api import WansviewAuthError, WansviewCamera, WansviewClient, WansviewErro
 from .const import CONF_APP, DEFAULT_APP, DOMAIN, SCAN_INTERVAL_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.CAMERA, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.CAMERA, Platform.LIGHT, Platform.SENSOR, Platform.SWITCH]
 
 
 class WansviewCoordinator(DataUpdateCoordinator[dict[str, WansviewCamera]]):
