@@ -103,6 +103,10 @@ class WansviewCamera:
         return _as_dict(self.info.get("capability"))
 
     @property
+    def status_raw(self) -> dict[str, Any]:
+        return {"onlineStatus": self.base.get("onlineStatus"), "conStatus": self.listing.get("conStatus")}
+
+    @property
     def online(self) -> bool:
         if "onlineStatus" in self.base:
             return str(self.base.get("onlineStatus")) == "2"
@@ -437,7 +441,13 @@ class WansviewClient:
         if res.get("code") != 0:
             raise WansviewError(f"Event list failed ({res.get('code')}: {res.get('message')})")
         alarms = (res.get("result") or {}).get("alarms")
-        return [a for a in alarms if isinstance(a, dict)] if isinstance(alarms, list) else []
+        if not isinstance(alarms, list):
+            return []
+        # The list can cover the whole account: keep this camera's events only.
+        return [
+            a for a in alarms
+            if isinstance(a, dict) and str(a.get("did") or a.get("deviceId") or cam.device_id) == cam.device_id
+        ]
 
     async def async_fetch_image(self, url: str) -> bytes | None:
         try:

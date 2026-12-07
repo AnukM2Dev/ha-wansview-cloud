@@ -46,9 +46,11 @@ def _first_url(items: Any) -> str | None:
 
 def summarize_alarm(alarm: dict[str, Any]) -> dict[str, Any]:
     """The useful parts of one cloud motion event."""
-    tags = sorted(
+    media = {"original", "thumbnail", "video", "voice", "audio", "image"}
+    tags = sorted(t for t in 
         {str(i.get("tags")) for i in (alarm.get("images") or []) + (alarm.get("avs") or []) if isinstance(i, dict) and i.get("tags")}
-        | {t for t in str(alarm.get("type") or alarm.get("aiType") or "").split(",") if t}
+        | {t for t in str(alarm.get("type") or alarm.get("aiType") or alarm.get("cognitive") or "").split(",") if t}
+        if t not in media
     )
     return {
         "cts": int(alarm.get("cts") or 0),
@@ -57,6 +59,11 @@ def summarize_alarm(alarm: dict[str, Any]) -> dict[str, Any]:
         "image_url": _first_url(alarm.get("images")),
         "video_url": _first_url(alarm.get("avs")),
         "tags": tags,
+        # Any other plain fields the cloud sends (event type codes and the like).
+        "details": {
+            k: v for k, v in alarm.items()
+            if k not in {"did", "cts", "ctime", "cdate", "dur", "images", "avs"} and not isinstance(v, (dict, list))
+        },
     }
 
 

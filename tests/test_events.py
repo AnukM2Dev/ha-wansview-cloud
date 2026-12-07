@@ -43,6 +43,9 @@ async def test_new_motion_event(hass):
         assert not fired
         assert hass.states.get("image.driveway_last_motion") is not None
 
+        other = _alarm(3000)
+        other["did"] = "SOMEONE_ELSE"
+        alarms.insert(0, other)
         alarms.insert(0, _alarm(2000))
         await entry.runtime_data.events.async_refresh()
         await hass.async_block_till_done()
