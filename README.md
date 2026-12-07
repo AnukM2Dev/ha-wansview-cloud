@@ -13,6 +13,11 @@ cloud app (AJCloud platform). Not affiliated with Wansview or AJCloud.
   `rtsp://<camera-ip>:554/live/ch0`, ready for Frigate.
 - **Camera entity.** Uses the local RTSP stream when it is on, otherwise the
   latest cloud snapshot.
+- **Motion events** (polled every 30 s from the cloud event list): a `Motion`
+  binary sensor that stays on for 90 s after each new event (works with
+  Alarmo), a `Motion event` entity, a `Last motion` image, and a
+  `wansview_cloud_motion` bus event carrying `image_url`, `video_url` and tags.
+- Floodlight (light) and siren (switch) on models that have them.
 - Online sensor, Wi-Fi signal, local IP and (where reported) battery.
 - Camera attributes show `rtsp_supported`, `rtsp_enabled` and the raw
   `capability` list, so you can tell at a glance whether a model can stream
@@ -32,5 +37,7 @@ cloud app (AJCloud platform). Not affiliated with Wansview or AJCloud.
 - RTSP without a login is open to anything on your LAN. Keep the cameras on a
   network you trust.
 - The cloud is polled every 2 minutes.
+- Motion events come from the same `alarms-survey` list the app shows, so a
+  camera only reports what its own motion/person detection uploads.
 - Sign-in and request signing follow the protocol documented by
   [ha-ajcloud-feeder](https://github.com/Mffff4/ha-ajcloud-feeder) (MIT).

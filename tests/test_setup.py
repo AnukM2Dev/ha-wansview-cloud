@@ -47,6 +47,8 @@ async def test_setup_and_rtsp_switch(hass):
         state["on"] = on
 
     with patch("custom_components.wansview_cloud.WansviewClient.async_cameras", side_effect=cams), patch(
+        "custom_components.wansview_cloud.WansviewClient.async_alarms", return_value=[]
+    ), patch(
         "custom_components.wansview_cloud.WansviewClient.async_set_rtsp", side_effect=set_rtsp
     ), patch("custom_components.wansview_cloud.switch.asyncio.sleep", new=AsyncMock()), patch(
         "custom_components.wansview_cloud.WansviewClient.async_set_floodlight", new=AsyncMock()

@@ -75,6 +75,7 @@ class WansviewCamera:
     listing: dict[str, Any]
     info: dict[str, Any] = field(default_factory=dict)
     gateway: str | None = None
+    emc: str | None = None
 
     # ----- identity -----
     @property
@@ -362,6 +363,7 @@ class WansviewClient:
             if did in cams:
                 cfg = _as_dict(_as_dict(gen.get("context")).get("config"))
                 cams[did].gateway = cfg.get("appGatewayUrl") or cfg.get("devGatewayUrl")
+                cams[did].emc = cfg.get("appEmcUrl")
                 for k, v in gen.items():
                     cams[did].listing.setdefault(k, v)
         await self._fill_infos(cams)
@@ -425,6 +427,17 @@ class WansviewClient:
 
     async def async_set_siren(self, cam: WansviewCamera, on: bool) -> None:
         await self._control(cam, "siren-control", {"toggle": "on" if on else "off"}, "sirenConfig")
+
+    async def async_alarms(self, cam: WansviewCamera) -> list[dict[str, Any]]:
+        """Motion events the camera uploaded, newest first, each with signed image/clip URLs."""
+        if not cam.emc:
+            return []
+        emc = cam.emc if "://" in cam.emc else "https://" + cam.emc
+        res = await self._post(f"{emc.rstrip('/')}/v1/alarms-survey", {"deviceId": cam.device_id}, device_id=cam.device_id)
+        if res.get("code") != 0:
+            raise WansviewError(f"Event list failed ({res.get('code')}: {res.get('message')})")
+        alarms = (res.get("result") or {}).get("alarms")
+        return [a for a in alarms if isinstance(a, dict)] if isinstance(alarms, list) else []
 
     async def async_fetch_image(self, url: str) -> bytes | None:
         try:
