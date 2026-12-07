@@ -30,11 +30,12 @@ async def test_new_motion_event(hass):
     alarms = [_alarm(1000)]
     fired = async_capture_events(hass, EVENT_MOTION)
 
-    async def get_alarms(cam):
-        return list(alarms)
+    async def fake_post(url, data, device_id=None, **kw):
+        assert url.endswith("/v1/alarms-survey")
+        return {"code": 0, "result": {"alarms": list(alarms)}}
 
     with patch("custom_components.wansview_cloud.WansviewClient.async_cameras", side_effect=lambda: _cams()), patch(
-        "custom_components.wansview_cloud.WansviewClient.async_alarms", side_effect=get_alarms
+        "custom_components.wansview_cloud.api.WansviewClient._post", side_effect=fake_post
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
