@@ -1,0 +1,28 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Wansview",
+        "description": "Use the email and password of your Wansview app account.",
+        "data": {"username": "Email", "password": "Password", "app": "App you set the cameras up with"}
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Wansview again",
+        "data": {"password": "Password"}
+      }
+    },
+    "error": {
+      "invalid_auth": "Wansview refused the email or password.",
+      "cannot_connect": "Could not reach the Wansview cloud.",
+      "no_cameras": "Signed in, but the account has no cameras."
+    },
+    "abort": {
+      "already_configured": "This Wansview account is already added.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "entity": {
+    "switch": {"local_rtsp": {"name": "Local RTSP stream"}},
+    "sensor": {"wifi_signal": {"name": "Wi-Fi signal"}, "local_ip": {"name": "Local IP"}}
+  }
+}
